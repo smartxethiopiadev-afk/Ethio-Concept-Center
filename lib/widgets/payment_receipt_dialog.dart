@@ -66,15 +66,15 @@ class PaymentReceiptDialog extends StatefulWidget {
     if (!context.mounted) {
       return false;
     }
-    return showDialog<bool>(
-      context: context,
-      barrierDismissible: true,
-      builder: (ctx) => PaymentReceiptDialog(
-        isDarkMode: isDarkMode,
-        languageCode: languageCode,
-        defaultGrade: defaultGrade,
-        defaultPackage: defaultPackage,
-        initialTabIndex: initialTabIndex,
+    return Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => PaymentReceiptDialog(
+          isDarkMode: isDarkMode,
+          languageCode: languageCode,
+          defaultGrade: defaultGrade,
+          defaultPackage: defaultPackage,
+          initialTabIndex: initialTabIndex,
+        ),
       ),
     );
   }
@@ -563,103 +563,115 @@ class _PaymentReceiptDialogState extends State<PaymentReceiptDialog>
     return ids;
   }
 
-  Widget _sectionLabel(String text, Color color) {
-    final step = RegExp(r'^(\d)\. ').firstMatch(text);
-    return Padding(
-      padding: const EdgeInsets.only(top: 18, bottom: 10),
-      child: Row(
-        children: [
-          if (step != null) ...[
-            CircleAvatar(
-              radius: 11,
-              backgroundColor: const Color(0xFF2563EB),
-              child: Text(step.group(1)!,
-                  style: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w900,
-                      color: Colors.white)),
-            ),
-            const SizedBox(width: 8),
-          ],
-          Expanded(
-            child: Text(
-              step == null ? text : text.substring(step.end),
-              style: TextStyle(
-                  fontSize: 13, fontWeight: FontWeight.w900, color: color),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _choice(
-    String label,
-    bool selected,
-    VoidCallback onTap,
-    bool isDark,
-    Color textColor, {
-    IconData? icon,
-    double? width,
+  /// A tappable field that opens a bottom sheet of options.
+  Widget _selectBox<T>({
+    required String label,
+    required IconData icon,
+    required Map<T, String> options,
+    required Set<T> selected,
+    required ValueChanged<T> onPick,
+    bool multi = false,
   }) {
-    return Semantics(
-      button: true,
-      selected: selected,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: () => setState(() {
-          onTap();
-          _errorMessage = null;
-        }),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          width: width,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-          decoration: BoxDecoration(
-            gradient: selected
-                ? const LinearGradient(
-                    colors: [Color(0xFF2563EB), Color(0xFF4F46E5)])
-                : null,
-            color: selected
-                ? null
-                : (isDark ? const Color(0xFF1E293B) : Colors.white),
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: selected
-                  ? Colors.transparent
-                  : const Color(0xFF64748B).withValues(alpha: 0.28),
-            ),
-            boxShadow: [
-              if (selected)
-                BoxShadow(
-                  color: const Color(0xFF2563EB).withValues(alpha: 0.3),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-            ],
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              if (icon != null || selected) ...[
-                Icon(selected ? Icons.check_circle_rounded : icon,
-                    size: 17,
-                    color: selected ? Colors.white : const Color(0xFF2563EB)),
-                const SizedBox(width: 6),
-              ],
-              Flexible(
-                child: Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w800,
-                    color: selected ? Colors.white : textColor,
+    final isDark = widget.isDarkMode;
+    final isAm = widget.languageCode == 'am';
+    final text = isDark ? Colors.white : const Color(0xFF0F172A);
+    final muted = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
+    const blue = Color(0xFF2563EB);
+    final value = options.entries
+        .where((e) => selected.contains(e.key))
+        .map((e) => e.value)
+        .join(', ');
+
+    Future<void> openSheet() => showModalBottomSheet<void>(
+          context: context,
+          isScrollControlled: true,
+          useSafeArea: true,
+          showDragHandle: true,
+          backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
+          builder: (ctx) => StatefulBuilder(
+            builder: (ctx, refresh) => SafeArea(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(label,
+                      style: GoogleFonts.plusJakartaSans(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                          color: text)),
+                  Flexible(
+                    child: ListView(
+                      shrinkWrap: true,
+                      children: [
+                        for (final e in options.entries)
+                          ListTile(
+                            title: Text(e.value, style: TextStyle(color: text)),
+                            trailing: Icon(
+                              selected.contains(e.key)
+                                  ? Icons.check_circle_rounded
+                                  : Icons.circle_outlined,
+                              color: selected.contains(e.key) ? blue : muted,
+                            ),
+                            onTap: () {
+                              setState(() {
+                                onPick(e.key);
+                                _errorMessage = null;
+                              });
+                              if (multi) {
+                                refresh(() {});
+                              } else {
+                                Navigator.pop(ctx);
+                              }
+                            },
+                          ),
+                      ],
+                    ),
                   ),
-                ),
+                  if (multi)
+                    Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: FilledButton(
+                        style: FilledButton.styleFrom(
+                            backgroundColor: blue,
+                            minimumSize: const Size.fromHeight(50)),
+                        onPressed: () => Navigator.pop(ctx),
+                        child: Text(isAm ? 'ጨርሻለሁ' : 'Done'),
+                      ),
+                    ),
+                ],
               ),
-            ],
+            ),
           ),
+        );
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: _isUploading ? null : openSheet,
+        child: InputDecorator(
+          isEmpty: value.isEmpty,
+          decoration: InputDecoration(
+            labelText: label,
+            labelStyle: TextStyle(color: muted),
+            prefixIcon: Icon(icon, color: blue),
+            suffixIcon: Icon(Icons.expand_more_rounded, color: muted),
+            filled: true,
+            fillColor: isDark ? const Color(0xFF1E293B) : Colors.white,
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(16),
+              borderSide: BorderSide(
+                color: value.isNotEmpty
+                    ? blue
+                    : (isDark
+                        ? const Color(0xFF334155)
+                        : const Color(0xFFE2E8F0)),
+              ),
+            ),
+          ),
+          child: value.isEmpty
+              ? null
+              : Text(value,
+                  style: TextStyle(color: text, fontWeight: FontWeight.w700)),
         ),
       ),
     );
@@ -667,115 +679,96 @@ class _PaymentReceiptDialogState extends State<PaymentReceiptDialog>
 
   Widget _buildPackagePicker(bool isDark, bool isAm, Color textColor) {
     final type = _packageType;
-    final types = <String, String>{
-      'full': isAm ? 'ሙሉ ክፍል' : 'Full Grade',
-      'subject': isAm ? 'በትምህርት' : 'By Subject',
-      'note': 'Short Notes',
-      'quiz': 'Quiz',
-      'entrance': isAm ? '12ኛ ኢንትራንስ' : 'G12 Entrance',
-    };
-    final bool needsSubjects =
+    final needsSubjects =
         type == 'subject' || type == 'note' || type == 'quiz';
     final grades = _grades.toList()..sort();
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _sectionLabel(isAm ? '1. የፓኬጅ አይነት' : '1. Package type', textColor),
-        LayoutBuilder(
-          builder: (context, box) => Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final e in types.entries)
-                _choice(e.value, type == e.key, () {
-                  if (_packageType == e.key) return;
-                  _packageType = e.key;
-                  _grades.clear();
-                  _subjects.clear();
-                  _streams.clear();
-                }, isDark, textColor,
-                    width: (box.maxWidth - 8) / 2,
-                    icon: const {
-                      'full': Icons.school_rounded,
-                      'subject': Icons.menu_book_rounded,
-                      'note': Icons.description_rounded,
-                      'quiz': Icons.quiz_rounded,
-                      'entrance': Icons.emoji_events_rounded,
-                    }[e.key]),
-            ],
-          ),
+        _selectBox<String>(
+          label: isAm ? 'የፓኬጅ አይነት' : 'Package type',
+          icon: Icons.workspace_premium_rounded,
+          options: {
+            'full': isAm ? 'ሙሉ ክፍል' : 'Full Grade',
+            'subject': isAm ? 'በትምህርት' : 'By Subject',
+            'note': 'Short Notes',
+            'quiz': 'Quiz',
+            'entrance': isAm ? '12ኛ ኢንትራንስ' : 'G12 Entrance',
+          },
+          selected: {if (type != null) type},
+          onPick: (key) {
+            if (_packageType == key) return;
+            _packageType = key;
+            _grades.clear();
+            _subjects.clear();
+            _streams.clear();
+          },
         ),
-        if (type == 'entrance') ...[
-          _sectionLabel(
-              isAm ? '2. Stream (ሁለቱንም መምረጥ ይቻላል)' : '2. Stream (one or both)',
-              textColor),
-          Wrap(
-            spacing: 6,
-            children: [
-              for (final st in const ['natural', 'social'])
-                _choice(st == 'natural' ? 'Natural' : 'Social',
-                    _streams.contains(st), () {
-                  if (!_streams.remove(st)) _streams.add(st);
-                }, isDark, textColor),
-            ],
-          ),
-        ] else if (type != null) ...[
-          _sectionLabel(
-              isAm ? '2. ክፍል (ከአንድ በላይ ይቻላል)' : '2. Grades (one or more)',
-              textColor),
-          Wrap(
-            spacing: 6,
-            children: [
+        if (type == 'entrance')
+          _selectBox<String>(
+            label: 'Stream',
+            icon: Icons.alt_route_rounded,
+            multi: true,
+            options: const {'natural': 'Natural', 'social': 'Social'},
+            selected: _streams,
+            onPick: (st) {
+              if (!_streams.remove(st)) _streams.add(st);
+            },
+          )
+        else if (type != null)
+          _selectBox<int>(
+            label: isAm ? 'ክፍል' : 'Grade',
+            icon: Icons.school_rounded,
+            multi: true,
+            options: {
               for (final g in const [9, 10, 11, 12])
-                _choice(isAm ? '$gኛ ክፍል' : 'Grade $g', _grades.contains(g), () {
-                  if (!_grades.remove(g)) {
-                    _grades.add(g);
-                  } else {
-                    _subjects.remove(g);
-                  }
-                }, isDark, textColor),
-            ],
+                g: isAm ? '$gኛ ክፍል' : 'Grade $g',
+            },
+            selected: _grades,
+            onPick: (g) {
+              if (!_grades.remove(g)) {
+                _grades.add(g);
+              } else {
+                _subjects.remove(g);
+              }
+            },
           ),
-          if (needsSubjects)
-            for (final g in grades) ...[
-              _sectionLabel(
-                  isAm ? '$gኛ ክፍል ትምህርቶች' : 'Grade $g subjects', textColor),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  if (type != 'subject')
-                    _choice(isAm ? 'ሁሉም ትምህርት' : 'All subjects',
-                        _subjects[g]?.contains(_allSubjects) ?? false, () {
-                      final set = _subjects.putIfAbsent(g, () => <String>{});
-                      final had = set.contains(_allSubjects);
-                      set.clear();
-                      if (!had) set.add(_allSubjects);
-                    }, isDark, textColor),
-                  for (final subject in VideoService.getSubjectsForGrade(g))
-                    _choice(
-                        subject, _subjects[g]?.contains(subject) ?? false, () {
-                      final set = _subjects.putIfAbsent(g, () => <String>{});
-                      set.remove(_allSubjects);
-                      if (!set.remove(subject)) set.add(subject);
-                    }, isDark, textColor),
-                ],
-              ),
-            ],
-        ],
-        _sectionLabel(isAm ? '3. ለምን ያህል ጊዜ' : '3. Duration', textColor),
-        Wrap(
-          spacing: 6,
-          children: [
-            for (final d in <int, String>{
-              10080: isAm ? 'ለሳምንት' : '1 Week',
-              43200: isAm ? 'ለወር' : '1 Month',
-              525600: isAm ? 'ለዓመት' : '1 Year',
-            }.entries)
-              _choice(d.value, _durationMinutes == d.key,
-                  () => _durationMinutes = d.key, isDark, textColor),
-          ],
+        if (needsSubjects)
+          for (final g in grades)
+            _selectBox<String>(
+              label: isAm ? '$gኛ ክፍል ትምህርት' : 'Grade $g subjects',
+              icon: Icons.menu_book_rounded,
+              multi: true,
+              options: {
+                if (type != 'subject')
+                  _allSubjects: isAm ? 'ሁሉም ትምህርት' : 'All subjects',
+                for (final subject in VideoService.getSubjectsForGrade(g))
+                  subject: subject,
+              },
+              selected: _subjects.putIfAbsent(g, () => <String>{}),
+              onPick: (subject) {
+                final set = _subjects.putIfAbsent(g, () => <String>{});
+                if (subject == _allSubjects) {
+                  final had = set.contains(_allSubjects);
+                  set.clear();
+                  if (!had) set.add(_allSubjects);
+                } else {
+                  set.remove(_allSubjects);
+                  if (!set.remove(subject)) set.add(subject);
+                }
+              },
+            ),
+        _selectBox<int>(
+          label: isAm ? 'ለምን ያህል ጊዜ' : 'Duration',
+          icon: Icons.schedule_rounded,
+          options: {
+            10080: isAm ? 'ለሳምንት' : '1 Week',
+            43200: isAm ? 'ለወር' : '1 Month',
+            525600: isAm ? 'ለዓመት' : '1 Year',
+          },
+          selected: {if (_durationMinutes != null) _durationMinutes!},
+          onPick: (d) => _durationMinutes = d,
         ),
       ],
     );
@@ -785,156 +778,78 @@ class _PaymentReceiptDialogState extends State<PaymentReceiptDialog>
   Widget build(BuildContext context) {
     final bool isDark = widget.isDarkMode;
     final bool isAm = widget.languageCode == 'am';
-    final Color bgColor = isDark ? const Color(0xFF1E293B) : Colors.white;
+    final Color bgColor =
+        isDark ? const Color(0xFF0F172A) : const Color(0xFFF1F5FF);
     final Color textColor = isDark ? Colors.white : const Color(0xFF0F172A);
     final Color subColor =
         isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
     final Color borderColor =
         isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0);
 
-    return Dialog(
+    return Scaffold(
       backgroundColor: bgColor,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 20),
-      child: Container(
-        constraints: const BoxConstraints(maxWidth: 520, maxHeight: 790),
-        child: Column(
-          children: [
-            Container(
-              padding: const EdgeInsets.fromLTRB(18, 16, 8, 16),
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [Color(0xFF1D4ED8), Color(0xFF06B6D4)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.18),
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: const Icon(Icons.workspace_premium_rounded,
-                        color: Colors.white, size: 26),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          isAm ? 'ፓኬጅዎን ይምረጡ' : 'Choose Your Package',
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w900,
-                            color: Colors.white,
-                          ),
-                        ),
-                        Text(
-                          isAm
-                              ? 'ይምረጡ፣ ይክፈሉ፣ ደረሰኝ ይላኩ'
-                              : 'Pick, pay, send your receipt',
-                          style: const TextStyle(
-                              fontSize: 11.5, color: Colors.white),
-                        ),
-                      ],
-                    ),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.close_rounded, color: Colors.white),
-                    onPressed: () => Navigator.pop(context),
-                  ),
-                ],
-              ),
+      appBar: AppBar(
+        foregroundColor: Colors.white,
+        backgroundColor: const Color(0xFF1D4ED8),
+        flexibleSpace: const DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [Color(0xFF1D4ED8), Color(0xFF0891B2)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
             ),
-            TabBar(
-              controller: _tabController,
-              labelColor: const Color(0xFF2563EB),
-              unselectedLabelColor: subColor,
-              indicatorColor: const Color(0xFF2563EB),
-              indicatorWeight: 3,
-              labelStyle: GoogleFonts.plusJakartaSans(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w800,
-              ),
-              unselectedLabelStyle: GoogleFonts.plusJakartaSans(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w600,
-              ),
-              tabs: [
-                Tab(text: isAm ? '📤 ደረሰኝ ጫን' : '📤 Upload Receipt'),
-                Tab(
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
+          ),
+        ),
+        title: Text(
+          isAm ? 'ደረሰኝ ይላኩ' : 'Send your receipt',
+          style: GoogleFonts.plusJakartaSans(
+              fontSize: 18, fontWeight: FontWeight.w800),
+        ),
+        bottom: TabBar(
+          controller: _tabController,
+          labelColor: Colors.white,
+          unselectedLabelColor: Colors.white70,
+          indicatorColor: Colors.white,
+          indicatorWeight: 3,
+          tabs: [
+            Tab(text: isAm ? 'ደረሰኝ ጫን' : 'Upload'),
+            Tab(
+              text: '${isAm ? 'የእኔ ሁኔታ' : 'My status'}'
+                  '${_mySubmissions.isEmpty ? '' : ' (${_mySubmissions.length})'}',
+            ),
+          ],
+        ),
+      ),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: Column(
+              children: [
+                StartPackageSection(
+                  isDarkMode: widget.isDarkMode,
+                  languageCode: widget.languageCode,
+                  readyOnly: true,
+                ),
+                Expanded(
+                  child: TabBarView(
+                    controller: _tabController,
                     children: [
-                      Text(isAm ? '📜 የእኔ ሁኔታ' : '📜 My Status'),
-                      if (_mySubmissions.isNotEmpty) ...[
-                        const SizedBox(width: 5),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 1.5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF2563EB),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Text(
-                            '${_mySubmissions.length}',
-                            style: const TextStyle(
-                              fontSize: 10,
-                              color: Colors.white,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
-                        ),
-                      ],
+                      _buildUploadForm(
+                          isDark, isAm, textColor, subColor, borderColor),
+                      _buildHistoryView(
+                          isDark, isAm, textColor, subColor, borderColor),
                     ],
                   ),
                 ),
               ],
             ),
-            const Divider(height: 1),
-            // Appears only when an approved package is waiting to be started
-            StartPackageSection(
-              isDarkMode: widget.isDarkMode,
-              languageCode: widget.languageCode,
-              readyOnly: true,
-            ),
-            Expanded(
-              child: TabBarView(
-                controller: _tabController,
-                children: [
-                  _buildUploadForm(
-                    isDark,
-                    isAm,
-                    textColor,
-                    subColor,
-                    borderColor,
-                  ),
-                  _buildHistoryView(
-                    isDark,
-                    isAm,
-                    textColor,
-                    subColor,
-                    borderColor,
-                  ),
-                ],
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
   }
-  
-  
-  
-  
+
   Widget _buildUploadForm(
     bool isDark,
     bool isAm,

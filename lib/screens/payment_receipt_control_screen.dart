@@ -328,7 +328,7 @@ class _PaymentReceiptControlScreenState
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(
-          isAm ? 'ክፍያ እና ፓኬጅ' : 'Payment & Packages',
+          isAm ? 'ክፍያ' : 'Payments',
           style: GoogleFonts.plusJakartaSans(
             fontSize: 16,
             fontWeight: FontWeight.w900,
@@ -358,15 +358,26 @@ class _PaymentReceiptControlScreenState
                   padding: const EdgeInsets.all(16),
                   physics: const AlwaysScrollableScrollPhysics(),
                   children: [
-                    // 1. Start Your Package + active packages + upload
+                    // Approved packages waiting to be started. Active ones are
+                    // not listed; they keep running in the background.
                     StartPackageSection(
                       isDarkMode: widget.isDarkMode,
                       languageCode: widget.languageCode,
-                      onUploadReceipt: () => _openReceiptUpload(),
+                      readyOnly: true,
                       onChanged: () => _loadControlState(silent: true),
                     ),
-
-                    const SizedBox(height: 18),
+                    FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: const Color(0xFF2563EB),
+                        minimumSize: const Size.fromHeight(56),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16)),
+                      ),
+                      onPressed: () => _openReceiptUpload(),
+                      icon: const Icon(Icons.upload_rounded),
+                      label: Text(isAm ? 'ደረሰኝ ይላኩ' : 'Upload receipt'),
+                    ),
+                    const SizedBox(height: 22),
 
                     // 2. Filter Bar
                     Text(
