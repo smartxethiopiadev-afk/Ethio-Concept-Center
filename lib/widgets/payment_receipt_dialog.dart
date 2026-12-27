@@ -1,3 +1,4 @@
+import 'ecc_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -779,7 +780,7 @@ class _PaymentReceiptDialogState extends State<PaymentReceiptDialog>
     final bool isDark = widget.isDarkMode;
     final bool isAm = widget.languageCode == 'am';
     final Color bgColor =
-        isDark ? const Color(0xFF0F172A) : const Color(0xFFF1F5FF);
+        Ecc.paper(isDark);
     final Color textColor = isDark ? Colors.white : const Color(0xFF0F172A);
     final Color subColor =
         isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
@@ -790,16 +791,7 @@ class _PaymentReceiptDialogState extends State<PaymentReceiptDialog>
       backgroundColor: bgColor,
       appBar: AppBar(
         foregroundColor: Colors.white,
-        backgroundColor: const Color(0xFF1D4ED8),
-        flexibleSpace: const DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [Color(0xFF1D4ED8), Color(0xFF0891B2)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-          ),
-        ),
+        backgroundColor: Ecc.ink,
         title: Text(
           isAm ? 'ደረሰኝ ይላኩ' : 'Send your receipt',
           style: GoogleFonts.plusJakartaSans(
@@ -809,8 +801,8 @@ class _PaymentReceiptDialogState extends State<PaymentReceiptDialog>
           controller: _tabController,
           labelColor: Colors.white,
           unselectedLabelColor: Colors.white70,
-          indicatorColor: Colors.white,
-          indicatorWeight: 3,
+          indicatorColor: Ecc.gold,
+          indicatorWeight: 5,
           tabs: [
             Tab(text: isAm ? 'ደረሰኝ ጫን' : 'Upload'),
             Tab(
@@ -897,138 +889,24 @@ class _PaymentReceiptDialogState extends State<PaymentReceiptDialog>
                   ],
                 ),
               ),
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color:
-                    isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: borderColor),
+            EccStep(1, isAm ? 'ፓኬጅዎን ይምረጡ' : 'Choose your package', dark: isDark),
+            TextFormField(
+              controller: _nameController,
+              style: TextStyle(fontWeight: FontWeight.w700, color: textColor),
+              decoration: InputDecoration(
+                labelText: isAm ? 'የተማሪ ሙሉ ስም *' : 'Student full name *',
+                prefixIcon: const Icon(Icons.person_rounded, color: Ecc.blue),
+                filled: true,
+                fillColor: Ecc.card(isDark),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    isAm
-                        ? 'የተማሪ መረጃ እና የፓኬጅ ምርጫ'
-                        : 'Student Info & Package Selection',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w800,
-                      color: subColor,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  TextFormField(
-                    controller: _nameController,
-                    style: TextStyle(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w700,
-                      color: textColor,
-                    ),
-                    decoration: InputDecoration(
-                      labelText: isAm ? 'የተማሪ ሙሉ ስም *' : 'Student Full Name *',
-                      prefixIcon: const Icon(
-                        Icons.person_rounded,
-                        size: 18,
-                        color: Color(0xFF2563EB),
-                      ),
-                      filled: true,
-                      fillColor:
-                          isDark ? const Color(0xFF1E293B) : Colors.white,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 11,
-                      ),
-                    ),
-                    validator: (v) => (v == null || v.trim().isEmpty)
-                        ? (isAm ? 'የተማሪ ስም ያስፈልጋል' : 'Student name is required')
-                        : null,
-                  ),
-                  _buildPackagePicker(isDark, isAm, textColor),
-                ],
-              ),
+              validator: (v) => (v == null || v.trim().isEmpty)
+                  ? (isAm ? 'የተማሪ ስም ያስፈልጋል' : 'Student name is required')
+                  : null,
             ),
-            const SizedBox(height: 14),
-            Container(
-              padding: const EdgeInsets.all(13),
-              decoration: BoxDecoration(
-                color: const Color(0xFF0284C7).withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: const Color(0xFF0284C7).withValues(alpha: 0.28),
-                ),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Icon(
-                        Icons.schedule_rounded,
-                        color: Color(0xFF0284C7),
-                        size: 19,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          isAm
-                              ? 'የደረሰኝ ማረጋገጫ ሂደት (ከ3–12 ሰዓት)'
-                              : 'Telegram Receipt Review (3–12 Hours)',
-                          style: GoogleFonts.notoSansEthiopic(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w900,
-                            color: const Color(0xFF0284C7),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    isAm
-                        ? _amharicReviewExplanation
-                        : _englishReviewExplanation,
-                    style: TextStyle(
-                      fontSize: 11.8,
-                      color: textColor,
-                      height: 1.5,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  InkWell(
-                    onTap: _openTelegramSupport,
-                    child: Text(
-                      isAm
-                          ? '👉 በቴሌግራም ያውሩን: $supportTelegramUsername'
-                          : '👉 Chat on Telegram: $supportTelegramUsername',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w900,
-                        color: Color(0xFF0284C7),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              isAm
-                  ? 'የደረሰኝ ፎቶ / ስክሪንሾት (Screenshot) *'
-                  : 'Receipt Screenshot *',
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: 13,
-                fontWeight: FontWeight.w800,
-                color: textColor,
-              ),
-            ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 12),
+            _buildPackagePicker(isDark, isAm, textColor),
+            EccStep(2, isAm ? 'የደረሰኙን ፎቶ ያያይዙ *' : 'Attach your receipt photo *', dark: isDark),
             InkWell(
               onTap: _showImageSourcePicker,
               borderRadius: BorderRadius.circular(14),
@@ -1124,7 +1002,8 @@ class _PaymentReceiptDialogState extends State<PaymentReceiptDialog>
                       ),
               ),
             ),
-            const SizedBox(height: 16),
+            EccStep(3, isAm ? 'የከፈሉትን ብር ያስገቡ' : 'Enter the amount you paid', dark: isDark),
+            
             TextFormField(
               controller: _amountController,
               onChanged: (_) => setState(() => _errorMessage = null),
@@ -1140,7 +1019,7 @@ class _PaymentReceiptDialogState extends State<PaymentReceiptDialog>
               ),
               decoration: InputDecoration(
                 labelText:
-                    isAm ? '4. የከፈሉት ብር መጠን *' : '4. Amount paid (Birr) *',
+                    isAm ? 'የከፈሉት ብር መጠን *' : 'Amount paid (Birr) *',
                 prefixIcon: const Icon(
                   Icons.payments_rounded,
                   color: Color(0xFF10B981),
@@ -1197,6 +1076,28 @@ class _PaymentReceiptDialogState extends State<PaymentReceiptDialog>
                   ),
                 ),
               ),
+            const SizedBox(height: 12),
+            Material(
+              color: Ecc.card(isDark),
+              borderRadius: BorderRadius.circular(16),
+              clipBehavior: Clip.antiAlias,
+              child: ExpansionTile(
+                shape: const Border(),
+                leading: const Icon(Icons.schedule_rounded, color: Ecc.blue),
+                title: Text(isAm ? 'ማረጋገጫ ከ3–12 ሰዓት ይወስዳል' : 'Review takes 3–12 hours',
+                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: textColor)),
+                childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                children: [
+                  Text(isAm ? _amharicReviewExplanation : _englishReviewExplanation,
+                      style: TextStyle(fontSize: 12.5, height: 1.5, color: textColor)),
+                  TextButton.icon(
+                    onPressed: _openTelegramSupport,
+                    icon: const Icon(Icons.send_rounded, size: 16),
+                    label: const Text(supportTelegramUsername),
+                  ),
+                ],
+              ),
+            ),
             const SizedBox(height: 18),
             SizedBox(
               width: double.infinity,
@@ -1204,8 +1105,8 @@ class _PaymentReceiptDialogState extends State<PaymentReceiptDialog>
               child: ElevatedButton(
                 onPressed: _isUploading ? null : _submitReceipt,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF2563EB),
-                  foregroundColor: Colors.white,
+                  backgroundColor: Ecc.gold,
+                  foregroundColor: Ecc.ink,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
                   ),

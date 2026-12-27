@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../services/credential_auth_service.dart';
 import '../services/payment_receipt_service.dart';
 import '../services/subscription_service.dart';
+import '../widgets/ecc_ui.dart';
 import '../widgets/payment_receipt_dialog.dart';
 import '../widgets/start_package_section.dart';
 
@@ -93,7 +94,7 @@ class _PaymentReceiptControlScreenState
     List<PaymentSubmissionModel> subs = [];
     if (isAdmin) {
       subs = await PaymentReceiptService.fetchAllSubmissionsForAdmin(
-        filterStatus: _statusFilter,
+        filterStatus: 'all',
       );
       if (subs.isEmpty) {
         subs = await PaymentReceiptService.getStudentSubmissions(
@@ -302,281 +303,225 @@ class _PaymentReceiptControlScreenState
           SubscriptionService.normalizePackageId(id), isAm))
       .join(' + ');
 
+  Color _statusColor(String status) => status == 'approved'
+      ? const Color(0xFF0E9F6E)
+      : status == 'rejected'
+          ? const Color(0xFFE5484D)
+          : const Color(0xFFD97E00);
+
+  Widget _counter(String id, String label, bool dark) {
+    final selected = _statusFilter == id;
+    final count = _submissions.where((x) => x.status.toLowerCase() == id).length;
+    return Expanded(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: Material(
+          color: selected ? Colors.white : Colors.white12,
+          borderRadius: BorderRadius.circular(16),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            // Tapping the selected box again shows everything.
+            onTap: () => setState(() => _statusFilter = selected ? 'all' : id),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Column(children: [
+                Text('$count',
+                    style: TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.w900,
+                        color: selected ? _statusColor(id) : Colors.white)),
+                Text(label,
+                    style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: selected ? Ecc.ink : Colors.white70)),
+              ]),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _receiptCard(PaymentSubmissionModel sub, bool dark, bool isAm) {
+    final status = sub.status.toLowerCase();
+    final color = _statusColor(status);
+    final approved = status == 'approved';
+    final label = approved
+        ? (isAm ? 'ጸድቋል' : 'Approved')
+        : status == 'rejected'
+            ? (isAm ? 'ውድቅ' : 'Rejected')
+            : (isAm ? 'በመጠባበቅ' : 'Pending');
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+          color: Ecc.card(dark), borderRadius: BorderRadius.circular(18)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Container(
+          color: color.withValues(alpha: 0.13),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+          child: Row(children: [
+            Icon(
+                approved
+                    ? Icons.check_circle_rounded
+                    : status == 'rejected'
+                        ? Icons.cancel_rounded
+                        : Icons.hourglass_top_rounded,
+                size: 18,
+                color: color),
+            const SizedBox(width: 6),
+            Expanded(
+                child: Text(label,
+                    style: TextStyle(color: color, fontWeight: FontWeight.w900))),
+            Text(sub.submittedAt.toString().substring(0, 16),
+                style: TextStyle(fontSize: 11.5, color: Ecc.muted(dark))),
+          ]),
+        ),
+        Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            if (sub.amountPaid > 0)
+              Text('${sub.amountPaid.toStringAsFixed(0)} ${isAm ? 'ብር' : 'ETB'}',
+                  style: GoogleFonts.plusJakartaSans(
+                      fontSize: 24, fontWeight: FontWeight.w900, color: Ecc.text(dark))),
+            Text(_formatPackageLabel(sub.packageType, isAm),
+                style: TextStyle(fontWeight: FontWeight.w700, color: Ecc.text(dark))),
+            const SizedBox(height: 6),
+            Text('${sub.studentName}, ${sub.userPhone}\n${sub.transactionRef}',
+                style: TextStyle(fontSize: 12, height: 1.5, color: Ecc.muted(dark))),
+            if (sub.adminNotes != null && sub.adminNotes!.isNotEmpty)
+              Container(
+                width: double.infinity,
+                margin: const EdgeInsets.only(top: 10),
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                    color: Ecc.paper(dark), borderRadius: BorderRadius.circular(12)),
+                child: Text(sub.adminNotes!,
+                    style: TextStyle(fontSize: 12.5, color: Ecc.text(dark))),
+              ),
+            const SizedBox(height: 8),
+            Wrap(spacing: 8, runSpacing: 4, children: [
+              if (sub.receiptImageUrl != null && sub.receiptImageUrl!.isNotEmpty)
+                OutlinedButton.icon(
+                  onPressed: () => _showScreenshotPreview(sub),
+                  icon: const Icon(Icons.image_rounded, size: 16),
+                  label: Text(isAm ? 'ስክሪንሾት እይ' : 'View Receipt'),
+                ),
+              if (!_isAdmin && !approved)
+                TextButton.icon(
+                  onPressed: () => launchUrl(
+                    Uri.parse('https://t.me/Ethioconcept_centerteam'),
+                    mode: LaunchMode.externalApplication,
+                  ),
+                  icon: const Icon(Icons.send_rounded, size: 16),
+                  label: Text(isAm ? 'በቴሌግራም ያውሩን' : 'Chat on Telegram'),
+                ),
+              if (_isAdmin && !approved)
+                FilledButton(
+                  style: FilledButton.styleFrom(backgroundColor: const Color(0xFF0E9F6E)),
+                  onPressed: () => _adminUpdateStatus(sub, 'approved'),
+                  child: Text(isAm ? 'አጽድቅና ክፈት' : 'Approve & Upgrade'),
+                ),
+              if (_isAdmin && status != 'rejected')
+                TextButton(
+                  style: TextButton.styleFrom(foregroundColor: const Color(0xFFE5484D)),
+                  onPressed: () => _adminUpdateStatus(sub, 'rejected'),
+                  child: Text(isAm ? 'ውድቅ' : 'Reject'),
+                ),
+            ]),
+          ]),
+        ),
+      ]),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final bool isAm = widget.languageCode == 'am';
-    final bool isDark = widget.isDarkMode;
-    final Color bg = isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC);
-    final Color cardBg = isDark ? const Color(0xFF1E293B) : Colors.white;
-    final Color textColor = isDark ? Colors.white : const Color(0xFF0F172A);
-    final Color subColor = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
-    final Color borderColor = isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0);
-
-    final List<PaymentSubmissionModel> visibleList = _submissions.where((s) {
-      if (_statusFilter == 'all') return true;
-      return s.status.toLowerCase() == _statusFilter;
-    }).toList();
+    final bool dark = widget.isDarkMode;
+    final visible = _submissions
+        .where((x) => _statusFilter == 'all' || x.status.toLowerCase() == _statusFilter)
+        .toList();
 
     return Scaffold(
-      backgroundColor: bg,
+      backgroundColor: Ecc.paper(dark),
       appBar: AppBar(
-        backgroundColor: cardBg,
+        backgroundColor: Ecc.ink,
+        foregroundColor: Colors.white,
         elevation: 0,
-        scrolledUnderElevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_rounded, color: textColor),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-        title: Text(
-          isAm ? 'ክፍያ' : 'Payments',
-          style: GoogleFonts.plusJakartaSans(
-            fontSize: 16,
-            fontWeight: FontWeight.w900,
-            color: textColor,
-          ),
-        ),
+        title: Text(isAm ? 'ክፍያ' : 'Payments',
+            style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800)),
         actions: [
           IconButton(
-            tooltip: isAm ? 'ከዳታቤዝ አድስ' : 'Sync DB',
+            tooltip: isAm ? 'አድስ' : 'Refresh',
             icon: _isSyncing
                 ? const SizedBox(
                     width: 18,
                     height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : Icon(Icons.sync_rounded, color: textColor),
+                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                : const Icon(Icons.sync_rounded),
             onPressed: _isSyncing ? null : _syncFromDatabase,
           ),
         ],
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(96),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 14),
+            child: Row(children: [
+              _counter('pending', isAm ? 'በመጠባበቅ' : 'Pending', dark),
+              _counter('approved', isAm ? 'የጸደቁ' : 'Approved', dark),
+              _counter('rejected', isAm ? 'ውድቅ' : 'Rejected', dark),
+            ]),
+          ),
+        ),
       ),
-      body: SafeArea(
-        child: _isLoading
-            ? const Center(child: CircularProgressIndicator())
-            : RefreshIndicator(
-                onRefresh: _syncFromDatabase,
-                child: ListView(
-                  padding: const EdgeInsets.all(16),
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  children: [
-                    // Approved packages waiting to be started. Active ones are
-                    // not listed; they keep running in the background.
-                    StartPackageSection(
-                      isDarkMode: widget.isDarkMode,
-                      languageCode: widget.languageCode,
-                      readyOnly: true,
-                      onChanged: () => _loadControlState(silent: true),
-                    ),
-                    FilledButton.icon(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: const Color(0xFF2563EB),
-                        minimumSize: const Size.fromHeight(56),
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16)),
-                      ),
-                      onPressed: () => _openReceiptUpload(),
-                      icon: const Icon(Icons.upload_rounded),
-                      label: Text(isAm ? 'ደረሰኝ ይላኩ' : 'Upload receipt'),
-                    ),
-                    const SizedBox(height: 22),
-
-                    // 2. Filter Bar
-                    Text(
-                      _isAdmin
-                          ? (isAm ? 'የሁሉም ተማሪዎች ደረሰኝ (Admin Control)' : 'All Payment Submissions (Admin)')
-                          : (isAm ? 'የተላኩ ደረሰኞች ታሪክ' : 'Submitted Receipts'),
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w900,
-                        color: textColor,
-                      ),
-                    ),
-
-                    const SizedBox(height: 8),
-
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: [
-                          for (final entry in const [
-                            ('all', 'All', 'ሁሉም'),
-                            ('pending', 'Pending', 'በመጠባበቅ'),
-                            ('approved', 'Approved', 'የጸደቁ'),
-                            ('rejected', 'Rejected', 'ውድቅ'),
-                          ])
-                            Padding(
-                              padding: const EdgeInsets.only(right: 8),
-                              child: ChoiceChip(
-                                selected: _statusFilter == entry.$1,
-                                label: Text(isAm ? entry.$3 : entry.$2),
-                                onSelected: (_) {
-                                  setState(() => _statusFilter = entry.$1);
-                                  if (_isAdmin) _loadControlState();
-                                },
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-
-                    const SizedBox(height: 12),
-
-                    // 3. Receipts List
-                    if (visibleList.isEmpty)
-                      Container(
-                        padding: const EdgeInsets.all(24),
-                        decoration: BoxDecoration(
-                          color: cardBg,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: borderColor),
-                        ),
-                        child: Column(
-                          children: [
-                            Icon(Icons.receipt_long_outlined, size: 44, color: subColor),
-                            const SizedBox(height: 8),
-                            Text(
-                              isAm ? 'በዚህ ሁኔታ ውስጥ የተመዘገበ ደረሰኝ የለም' : 'No receipts found for this filter',
-                              style: TextStyle(fontWeight: FontWeight.w700, color: textColor),
-                            ),
-                          ],
-                        ),
-                      )
-                    else
-                      ...visibleList.map((sub) {
-                        final isApproved = sub.status == 'approved';
-                        final isRejected = sub.status == 'rejected';
-                        final statusColor = isApproved
-                            ? const Color(0xFF10B981)
-                            : (isRejected ? const Color(0xFFEF4444) : const Color(0xFFF59E0B));
-
-                        return Container(
-                          margin: const EdgeInsets.only(bottom: 12),
-                          padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(
-                            color: cardBg,
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: statusColor.withValues(alpha: 0.45), width: 1.3),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      '${sub.studentName} (${sub.userPhone})',
-                                      style: GoogleFonts.plusJakartaSans(
-                                        fontWeight: FontWeight.w800,
-                                        fontSize: 13.5,
-                                        color: textColor,
-                                      ),
-                                    ),
-                                  ),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                    decoration: BoxDecoration(
-                                      color: statusColor.withValues(alpha: 0.14),
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    child: Text(
-                                      sub.status.toUpperCase(),
-                                      style: TextStyle(
-                                        fontSize: 10.5,
-                                        fontWeight: FontWeight.w900,
-                                        color: statusColor,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                '${_formatPackageLabel(sub.packageType, isAm)}${sub.amountPaid > 0 ? ' • ${sub.amountPaid.toStringAsFixed(0)} ETB' : ''}',
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                  color: Color(0xFF2563EB),
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                'TxRef: ${sub.transactionRef} • ${sub.submittedAt.toString().split('.').first}',
-                                style: TextStyle(fontSize: 11, color: subColor),
-                              ),
-                              if (sub.adminNotes != null && sub.adminNotes!.isNotEmpty) ...[
-                                const SizedBox(height: 6),
-                                Text(
-                                  sub.adminNotes!,
-                                  style: TextStyle(fontSize: 11.5, color: textColor, fontWeight: FontWeight.w500),
-                                ),
-                              ],
-                              if (!_isAdmin && !isApproved)
-                                TextButton.icon(
-                                  onPressed: () => launchUrl(
-                                    Uri.parse('https://t.me/Ethioconcept_centerteam'),
-                                    mode: LaunchMode.externalApplication,
-                                  ),
-                                  icon: const Icon(Icons.send_rounded, size: 15),
-                                  label: Text(isAm ? 'በቴሌግራም ያውሩን' : 'Chat on Telegram'),
-                                ),
-                              const SizedBox(height: 10),
-                              Row(
-                                children: [
-                                  if (sub.receiptImageUrl != null && sub.receiptImageUrl!.isNotEmpty)
-                                    OutlinedButton.icon(
-                                      onPressed: () => _showScreenshotPreview(sub),
-                                      icon: const Icon(Icons.image_rounded, size: 16),
-                                      label: Text(
-                                        isAm ? 'ስክሪንሾት እይ' : 'View Receipt',
-                                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
-                                      ),
-                                      style: OutlinedButton.styleFrom(
-                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                                      ),
-                                    ),
-                                  const Spacer(),
-                                  if (_isAdmin && !isApproved)
-                                    ElevatedButton.icon(
-                                      onPressed: () => _adminUpdateStatus(sub, 'approved'),
-                                      icon: const Icon(Icons.check_rounded, size: 16),
-                                      label: Text(
-                                        isAm ? 'አጽድቅና ክፈት' : 'Approve & Upgrade',
-                                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800),
-                                      ),
-                                      style: ElevatedButton.styleFrom(
-                                        backgroundColor: const Color(0xFF10B981),
-                                        foregroundColor: Colors.white,
-                                        elevation: 0,
-                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                                      ),
-                                    ),
-                                  if (_isAdmin && !isRejected) ...[
-                                    const SizedBox(width: 6),
-                                    OutlinedButton(
-                                      onPressed: () => _adminUpdateStatus(sub, 'rejected'),
-                                      style: OutlinedButton.styleFrom(
-                                        foregroundColor: const Color(0xFFEF4444),
-                                        side: const BorderSide(color: Color(0xFFEF4444)),
-                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                                      ),
-                                      child: Text(
-                                        isAm ? 'ውድቅ' : 'Reject',
-                                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800),
-                                      ),
-                                    ),
-                                  ],
-                                ],
-                              ),
-                            ],
-                          ),
-                        );
-                      }),
-                  ],
-                ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+          child: FilledButton.icon(
+            style: FilledButton.styleFrom(
+                backgroundColor: Ecc.gold,
+                foregroundColor: Ecc.ink,
+                minimumSize: const Size.fromHeight(56)),
+            onPressed: () => _openReceiptUpload(),
+            icon: const Icon(Icons.add_a_photo_rounded),
+            label: Text(isAm ? 'ደረሰኝ ይላኩ' : 'Upload receipt',
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
+          ),
+        ),
+      ),
+      body: _isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : RefreshIndicator(
+              onRefresh: _syncFromDatabase,
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                physics: const AlwaysScrollableScrollPhysics(),
+                children: [
+                  StartPackageSection(
+                    isDarkMode: dark,
+                    languageCode: widget.languageCode,
+                    readyOnly: true,
+                    onChanged: () => _loadControlState(silent: true),
+                  ),
+                  if (visible.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 48),
+                      child: Column(children: [
+                        Icon(Icons.receipt_long_outlined, size: 56, color: Ecc.muted(dark)),
+                        const SizedBox(height: 10),
+                        Text(isAm ? 'ምንም ደረሰኝ የለም' : 'No receipts here yet',
+                            style: TextStyle(
+                                fontWeight: FontWeight.w700, color: Ecc.text(dark))),
+                      ]),
+                    )
+                  else
+                    ...visible.map((x) => _receiptCard(x, dark, isAm)),
+                ],
               ),
-      ),
+            ),
     );
   }
 }
