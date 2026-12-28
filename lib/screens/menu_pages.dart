@@ -4,12 +4,12 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../services/content_support_service.dart';
 import 'price_plans_screen.dart';
+import '../widgets/ecc_ui.dart';
 
 const String _kAppVersion = 'v1.0.17 (17)';
 const String _kSupportTelegramUrl = 'https://t.me/Ethioconcept_centerteam';
 
 /// Dedicated full-screen Developer Profile & Direct Contact page.
-import '../widgets/ecc_ui.dart';
 
 class DeveloperProfilePage extends StatefulWidget {
   final bool isDarkMode;
