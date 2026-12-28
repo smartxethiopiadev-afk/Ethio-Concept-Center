@@ -161,12 +161,21 @@ class _AccountPaymentStatusCardState extends State<AccountPaymentStatusCard> {
     }
 
     if (!mounted) return;
+    if (initialTabIndex == 1) {
+      await PaymentReceiptControlScreen.open(
+        context,
+        isDarkMode: widget.isDarkMode,
+        languageCode: widget.languageCode,
+        defaultGrade: widget.defaultGrade,
+      );
+      if (mounted) await _loadState();
+      return;
+    }
     final res = await PaymentReceiptDialog.show(
       context,
       isDarkMode: widget.isDarkMode,
       languageCode: widget.languageCode,
       defaultGrade: widget.defaultGrade,
-      initialTabIndex: initialTabIndex,
     );
     if (res == true || mounted) {
       await _loadState();

@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../screens/payment_receipt_control_screen.dart';
 import '../services/credential_auth_service.dart';
 import '../services/payment_receipt_service.dart';
 import '../services/subscription_service.dart';
@@ -17,7 +18,7 @@ class PaymentReceiptDialog extends StatefulWidget {
   final String languageCode;
   final int defaultGrade;
   final String? defaultPackage;
-  final int initialTabIndex;
+  final bool openStatusAfterSubmit;
 
   const PaymentReceiptDialog({
     super.key,
@@ -25,7 +26,7 @@ class PaymentReceiptDialog extends StatefulWidget {
     required this.languageCode,
     this.defaultGrade = 9,
     this.defaultPackage,
-    this.initialTabIndex = 0,
+    this.openStatusAfterSubmit = true,
   });
 
   static Future<bool?> show(
@@ -34,7 +35,7 @@ class PaymentReceiptDialog extends StatefulWidget {
     required String languageCode,
     int defaultGrade = 9,
     String? defaultPackage,
-    int initialTabIndex = 0,
+    bool openStatusAfterSubmit = true,
   }) async {
     final bool isAuth = await CredentialAuthService.isAuthenticated();
     if (!isAuth) {
@@ -74,7 +75,7 @@ class PaymentReceiptDialog extends StatefulWidget {
           languageCode: languageCode,
           defaultGrade: defaultGrade,
           defaultPackage: defaultPackage,
-          initialTabIndex: initialTabIndex,
+          openStatusAfterSubmit: openStatusAfterSubmit,
         ),
       ),
     );
@@ -84,9 +85,7 @@ class PaymentReceiptDialog extends StatefulWidget {
   State<PaymentReceiptDialog> createState() => _PaymentReceiptDialogState();
 }
 
-class _PaymentReceiptDialogState extends State<PaymentReceiptDialog>
-    with SingleTickerProviderStateMixin {
-  late TabController _tabController;
+class _PaymentReceiptDialogState extends State<PaymentReceiptDialog> {
   final _formKey = GlobalKey<FormState>();
   final _phoneController = TextEditingController();
   final _nameController = TextEditingController();
@@ -106,15 +105,12 @@ class _PaymentReceiptDialogState extends State<PaymentReceiptDialog>
   bool _isUploading = false;
   String? _errorMessage;
 
-  List<PaymentSubmissionModel> _mySubmissions = [];
-  bool _isLoadingHistory = false;
-
   static const String supportTelegramUsername = '@Ethioconcept_centerteam';
   static const String supportTelegramUrl =
       'https://t.me/Ethioconcept_centerteam';
 
   static const String _amharicReviewExplanation =
-      'ደረሰኝዎ በቀጥታ ወደ Telegram የድጋፍ ቡድናችን ይላካል። ቡድናችን ደረሰኝዎን አጣርቶ ከ3 እስከ 12 ሰዓታት ባለው ጊዜ ውስጥ ያጸድቀዋል (Approve ያደርጋል)። ከጸደቀ በኋላ በዚህ ሳጥን ወይም በ "ክፍያ እና ፓኬጅ" ገጽ ላይ "🚀 Start Your Package" የሚለውን ቁልፍ ሲጫኑ ሰዓቱ መቁጠር ይጀምራል። ከ12 ሰዓት በላይ ከቆየ በቴሌግራም @Ethioconcept_centerteam ያውሩን።';
+      'ደረሰኝዎ በቀጥታ ወደ Telegram የድጋፍ ቡድናችን ይላካል። ቡድናችን ደረሰኝዎን አጣርቶ ከ3 እስከ 12 ሰዓታት ባለው ጊዜ ውስጥ ያጸድቀዋል (Approve ያደርጋል)። ከጸደቀ በኋላ በ "ክፍያ እና ፓኬጅ" ገጽ ላይ "🚀 Start Your Package" የሚለውን ቁልፍ ሲጫኑ ሰዓቱ መቁጠር ይጀምራል። ከ12 ሰዓት በላይ ከቆየ በቴሌግራም @Ethioconcept_centerteam ያውሩን።';
 
   static const String _englishReviewExplanation =
       'Your receipt is sent straight to our Telegram support team. Once verified (usually 3–12 hours), tap "🚀 Start Your Package" whenever you are ready to begin your timer. Contact @Ethioconcept_centerteam if it takes longer than 12 hours.';
@@ -122,15 +118,7 @@ class _PaymentReceiptDialogState extends State<PaymentReceiptDialog>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(
-      length: 2,
-      vsync: this,
-      initialIndex: (widget.initialTabIndex >= 0 && widget.initialTabIndex < 2)
-          ? widget.initialTabIndex
-          : 0,
-    );
     _loadSavedUserData();
-    _loadStudentHistory();
   }
 
   Future<void> _loadSavedUserData() async {
@@ -165,32 +153,8 @@ class _PaymentReceiptDialogState extends State<PaymentReceiptDialog>
     }
   }
 
-  Future<void> _loadStudentHistory() async {
-    final isAuth = await CredentialAuthService.isAuthenticated();
-    if (!isAuth) {
-      if (mounted) {
-        setState(() {
-          _mySubmissions = [];
-          _isLoadingHistory = false;
-        });
-      }
-      return;
-    }
-    setState(() => _isLoadingHistory = true);
-    final list = await PaymentReceiptService.getStudentSubmissions(
-      filterPhone: _phoneController.text.trim(),
-    );
-    if (mounted) {
-      setState(() {
-        _mySubmissions = list;
-        _isLoadingHistory = false;
-      });
-    }
-  }
-  
   @override
   void dispose() {
-    _tabController.dispose();
     _phoneController.dispose();
     _nameController.dispose();
     _amountController.dispose();
@@ -317,9 +281,23 @@ class _PaymentReceiptDialogState extends State<PaymentReceiptDialog>
     setState(() => _isUploading = false);
 
     if (result.success && result.submission != null) {
-      _showSuccessDialog(result.submission!);
-      await _loadStudentHistory();
-      _tabController.animateTo(1);
+      await _showSuccessDialog(result.submission!);
+      if (!mounted) return;
+      // Status lives in one place only: the Payments page.
+      if (widget.openStatusAfterSubmit) {
+        Navigator.of(context).pushReplacement<void, bool>(
+          MaterialPageRoute(
+            builder: (_) => PaymentReceiptControlScreen(
+              isDarkMode: widget.isDarkMode,
+              languageCode: widget.languageCode,
+              defaultGrade: widget.defaultGrade,
+            ),
+          ),
+          result: true,
+        );
+      } else {
+        Navigator.of(context).pop(true);
+      }
     } else {
       setState(() {
         _errorMessage = result.message;
@@ -327,9 +305,9 @@ class _PaymentReceiptDialogState extends State<PaymentReceiptDialog>
     }
   }
 
-  void _showSuccessDialog(PaymentSubmissionModel submission) {
+  Future<void> _showSuccessDialog(PaymentSubmissionModel submission) {
     final isAm = widget.languageCode == 'am';
-    showDialog(
+    return showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor:
@@ -452,83 +430,6 @@ class _PaymentReceiptDialogState extends State<PaymentReceiptDialog>
     );
   }
 
-  static String _prettySlug(String slug) {
-    if (slug == 'ict') return 'ICT';
-    return slug
-        .split('_')
-        .where((w) => w.isNotEmpty)
-        .map((w) => w[0].toUpperCase() + w.substring(1))
-        .join(' ');
-  }
-
-  String _formatPackageTitle(String packageType, int grade, bool isAm) {
-    if (packageType.contains(',')) {
-      return packageType
-          .split(',')
-          .map((id) => StartPackageSection.packageTitle(id.trim(), isAm))
-          .join(' + ');
-    }
-    final p = SubscriptionService.normalizePackageId(
-      packageType,
-      fallbackGrade: grade,
-    );
-    if (p == 'pkg_all_grades') {
-      return isAm ? 'ሁሉም ክፍሎች VIP (9–12)' : 'All Grades VIP (9–12)';
-    }
-    if (p == 'pkg_exam_12') {
-      return isAm ? '12ኛ ክፍል ኢንትራንስ (ሁሉም)' : 'Grade 12 Entrance Exam (All)';
-    }
-    if (p == 'pkg_exam_12_natural') {
-      return isAm
-          ? '12ኛ ክፍል ኢንትራንስ (Natural)'
-          : 'Grade 12 Exam (Natural)';
-    }
-    if (p == 'pkg_exam_12_social') {
-      return isAm ? '12ኛ ክፍል ኢንትራንስ (Social)' : 'Grade 12 Exam (Social)';
-    }
-    if (p == 'pkg_grade_${grade}_note') {
-      return isAm ? '$gradeኛ ክፍል Short Notes' : 'Grade $grade Short Notes';
-    }
-    if (p == 'pkg_grade_${grade}_quiz') {
-      return isAm ? '$gradeኛ ክፍል Quiz & Exams' : 'Grade $grade Quiz Bank';
-    }
-    if (p.startsWith('pkg_grade_')) {
-      return isAm ? '$gradeኛ ክፍል ሙሉ ፓኬጅ' : 'Grade $grade Full Package';
-    }
-    final unitM = RegExp(r'^pkg_unit_g(9|10|11|12)_([a-z0-9_]+?)_u(\d+)(?:_(note|quiz|video))?$')
-        .firstMatch(p);
-    if (unitM != null) {
-      final subj = _prettySlug(unitM.group(2)!);
-      final kind = unitM.group(4);
-      final kindLabel = kind == 'note'
-          ? (isAm ? ' (ማስታወሻ)' : ' (Notes)')
-          : kind == 'quiz'
-              ? (isAm ? ' (ጥያቄ)' : ' (Quiz)')
-              : kind == 'video'
-                  ? (isAm ? ' (ቪዲዮ)' : ' (Video)')
-                  : '';
-      return isAm
-          ? '${unitM.group(1)}ኛ ክፍል $subj · ምዕራፍ ${unitM.group(3)}$kindLabel'
-          : 'G${unitM.group(1)} $subj · Unit ${unitM.group(3)}$kindLabel';
-    }
-    final subjM = RegExp(r'^pkg_g(9|10|11|12)_([a-z0-9_]+?)(?:_(note|quiz|video))?$')
-        .firstMatch(p);
-    if (subjM != null) {
-      final subj = _prettySlug(subjM.group(2)!);
-      return isAm
-          ? '${subjM.group(1)}ኛ ክፍል $subj (አንድ ትምህርት)'
-          : 'G${subjM.group(1)} $subj (One Subject)';
-    }
-    if (p.endsWith('_note')) {
-      return isAm ? 'Short Note ፓኬጅ ($p)' : 'Short Note ($p)';
-    }
-    if (p.endsWith('_quiz')) {
-      return isAm ? 'Quiz ፓኬጅ ($p)' : 'Quiz Bank ($p)';
-    }
-    return packageType;
-  }
-  
-  
   double? _parseAmount(String raw) {
     final value = double.tryParse(raw.trim().replaceAll(',', ''));
     return (value != null && value.isFinite && value > 0) ? value : null;
@@ -792,50 +693,20 @@ class _PaymentReceiptDialogState extends State<PaymentReceiptDialog>
       appBar: AppBar(
         foregroundColor: Colors.white,
         backgroundColor: Ecc.ink,
+        flexibleSpace: const DecoratedBox(
+            decoration: BoxDecoration(gradient: Ecc.header)),
         title: Text(
           isAm ? 'ደረሰኝ ይላኩ' : 'Send your receipt',
           style: GoogleFonts.plusJakartaSans(
               fontSize: 18, fontWeight: FontWeight.w800),
-        ),
-        bottom: TabBar(
-          controller: _tabController,
-          labelColor: Colors.white,
-          unselectedLabelColor: Colors.white70,
-          indicatorColor: Ecc.gold,
-          indicatorWeight: 5,
-          tabs: [
-            Tab(text: isAm ? 'ደረሰኝ ጫን' : 'Upload'),
-            Tab(
-              text: '${isAm ? 'የእኔ ሁኔታ' : 'My status'}'
-                  '${_mySubmissions.isEmpty ? '' : ' (${_mySubmissions.length})'}',
-            ),
-          ],
         ),
       ),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 560),
-            child: Column(
-              children: [
-                StartPackageSection(
-                  isDarkMode: widget.isDarkMode,
-                  languageCode: widget.languageCode,
-                  readyOnly: true,
-                ),
-                Expanded(
-                  child: TabBarView(
-                    controller: _tabController,
-                    children: [
-                      _buildUploadForm(
-                          isDark, isAm, textColor, subColor, borderColor),
-                      _buildHistoryView(
-                          isDark, isAm, textColor, subColor, borderColor),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+            child: _buildUploadForm(
+                isDark, isAm, textColor, subColor, borderColor),
           ),
         ),
       ),
@@ -914,10 +785,8 @@ class _PaymentReceiptDialogState extends State<PaymentReceiptDialog>
                 width: double.infinity,
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: isDark
-                      ? const Color(0xFF0F172A)
-                      : const Color(0xFFF8FAFC),
-                  borderRadius: BorderRadius.circular(14),
+                  color: Ecc.card(isDark),
+                  borderRadius: BorderRadius.circular(16),
                   border: Border.all(
                     color: _selectedImageBytes != null
                         ? const Color(0xFF10B981)
@@ -1022,11 +891,13 @@ class _PaymentReceiptDialogState extends State<PaymentReceiptDialog>
                     isAm ? 'የከፈሉት ብር መጠን *' : 'Amount paid (Birr) *',
                 prefixIcon: const Icon(
                   Icons.payments_rounded,
-                  color: Color(0xFF10B981),
+                  color: Ecc.blue,
                 ),
                 suffixText: isAm ? 'ብር' : 'ETB',
+                filled: true,
+                fillColor: Ecc.card(isDark),
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(16),
                 ),
               ),
               validator: (v) => _parseAmount(v ?? '') == null
@@ -1105,8 +976,8 @@ class _PaymentReceiptDialogState extends State<PaymentReceiptDialog>
               child: ElevatedButton(
                 onPressed: _isUploading ? null : _submitReceipt,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Ecc.gold,
-                  foregroundColor: Ecc.ink,
+                  backgroundColor: Ecc.blue,
+                  foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
                   ),
@@ -1151,392 +1022,6 @@ class _PaymentReceiptDialogState extends State<PaymentReceiptDialog>
   
   
   
-  Widget _buildHistoryView(
-    bool isDark,
-    bool isAm,
-    Color textColor,
-    Color subColor,
-    Color borderColor,
-  ) {
-    if (_isLoadingHistory) {
-      return const Center(
-        child: CircularProgressIndicator(
-          strokeWidth: 2.5,
-          color: Color(0xFF2563EB),
-        ),
-      );
-    }
-
-    if (_mySubmissions.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.receipt_long_outlined, size: 48, color: subColor),
-              const SizedBox(height: 10),
-              Text(
-                isAm ? 'እስካሁን የተላከ ደረሰኝ የለም' : 'No Receipts Submitted Yet',
-                style: GoogleFonts.plusJakartaSans(
-                  fontWeight: FontWeight.w800,
-                  fontSize: 14,
-                  color: textColor,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                isAm
-                    ? 'ደረሰኝዎን በመጀመሪያው ታብ ላይ በመላክ ከ3–12 ሰዓት ባለው ጊዜ ውስጥ ማረጋገጫ ያግኙ።'
-                    : 'Upload your payment receipt in the first tab for fast verification.',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 12, color: subColor, height: 1.4),
-              ),
-              const SizedBox(height: 16),
-              ElevatedButton.icon(
-                onPressed: () => _tabController.animateTo(0),
-                icon: const Icon(Icons.cloud_upload_rounded, size: 16),
-                label: Text(isAm ? 'ደረሰኝ ጫን' : 'Upload Receipt'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF2563EB),
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    return RefreshIndicator(
-      onRefresh: _loadStudentHistory,
-      color: const Color(0xFF2563EB),
-      child: ListView.builder(
-        padding: const EdgeInsets.all(16),
-        itemCount: _mySubmissions.length,
-        itemBuilder: (context, index) {
-          final item = _mySubmissions[index];
-          final isApproved = item.status == 'approved';
-          final isRejected = item.status == 'rejected';
-          final isPending = !isApproved && !isRejected;
-          final isOverdue12h = isPending &&
-              DateTime.now().difference(item.submittedAt).inHours >= 12;
-
-          Color statusColor = const Color(0xFFF59E0B);
-          String statusLabel = isOverdue12h
-              ? (isAm ? 'ከ12 ሰዓት አልፏል ⏳' : 'Over 12 hrs ⏳')
-              : (isAm ? 'በመጠባበቅ ላይ (ከ3–12 ሰዓት) ⏳' : 'Pending (3–12 hrs) ⏳');
-          IconData statusIcon = Icons.hourglass_top_rounded;
-
-          if (isApproved) {
-            statusColor = const Color(0xFF10B981);
-            statusLabel = isAm ? 'ጸድቋል ✅' : 'Approved ✅';
-            statusIcon = Icons.check_circle_rounded;
-          } else if (isRejected) {
-            statusColor = const Color(0xFFEF4444);
-            statusLabel = isAm ? 'ውድቅ ተደርጓል ❌' : 'Rejected ❌';
-            statusIcon = Icons.cancel_rounded;
-          }
-
-          final durationLabel = SubscriptionService.formatDurationMinutes(
-            item.durationMinutes,
-            languageCode: widget.languageCode,
-          );
-
-          return Container(
-            margin: const EdgeInsets.only(bottom: 12),
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color:
-                  isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: isApproved
-                    ? const Color(0xFF10B981).withValues(alpha: 0.5)
-                    : (isRejected
-                        ? const Color(0xFFEF4444).withValues(alpha: 0.5)
-                        : borderColor),
-                width: isApproved || isRejected ? 1.5 : 1.0,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: statusColor.withValues(alpha: 0.06),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(statusIcon, color: statusColor, size: 17),
-                        const SizedBox(width: 6),
-                        Text(
-                          isAm ? 'የተላከ ደረሰኝ' : 'Submitted Receipt',
-                          style: GoogleFonts.plusJakartaSans(
-                            fontWeight: FontWeight.w900,
-                            fontSize: 13.5,
-                            color: textColor,
-                          ),
-                        ),
-                      ],
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3.5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: statusColor.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                          color: statusColor.withValues(alpha: 0.4),
-                        ),
-                      ),
-                      child: Text(
-                        statusLabel,
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w900,
-                          color: statusColor,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF2563EB).withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.school_rounded,
-                        color: Color(0xFF2563EB),
-                        size: 14,
-                      ),
-                      const SizedBox(width: 5),
-                      Expanded(
-                        child: Text(
-                          '${_formatPackageTitle(item.packageType, item.grade, isAm)} • $durationLabel',
-                          style: const TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFF2563EB),
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  '${isAm ? "መለያ" : "Ref"}: ${item.transactionRef}',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontFamily: 'monospace',
-                    color: subColor,
-                  ),
-                ),
-                Text(
-                  '${isAm ? "የተላከበት ቀን" : "Date"}: ${item.submittedAt.toString().split('.').first}',
-                  style: TextStyle(fontSize: 10.5, color: subColor),
-                ),
-                if (isApproved) ...[
-                  const SizedBox(height: 8),
-                  Container(
-                    padding: const EdgeInsets.all(9),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF10B981).withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: const Color(0xFF10B981).withValues(alpha: 0.3),
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.verified_rounded,
-                          color: Color(0xFF10B981),
-                          size: 16,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            item.adminNotes ??
-                                (isAm
-                                    ? 'ደረሰኝዎ ጸድቋል! በ በዚህ ሳጥን ወይም በ "ክፍያ እና ፓኬጅ" ገጽ ላይ "🚀 Start Your Package" ን ይጫኑ።'
-                                    : 'Approved! Tap "🚀 Start Your Package".'),
-                            style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: Color(0xFF047857),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ] else if (isRejected) ...[
-                  const SizedBox(height: 8),
-                  Container(
-                    padding: const EdgeInsets.all(9),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFEF4444).withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: const Color(0xFFEF4444).withValues(alpha: 0.3),
-                      ),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            const Icon(
-                              Icons.error_outline_rounded,
-                              color: Color(0xFFEF4444),
-                              size: 16,
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              isAm ? 'ውድቅ የተደረገበት ምክንያት፡' : 'Rejection Reason:',
-                              style: const TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w800,
-                                color: Color(0xFFDC2626),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          item.adminNotes ??
-                              (isAm
-                                  ? 'ደረሰኙ ግልጽ አይደለም። እባክዎ እንደገና ይላኩ ወይም በቴሌግራም $supportTelegramUsername ያውሩን።'
-                                  : 'Receipt unclear. Please re-upload or contact $supportTelegramUsername.'),
-                          style: const TextStyle(
-                            fontSize: 11,
-                            color: Color(0xFFDC2626),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 36,
-                    child: OutlinedButton.icon(
-                      onPressed: () {
-                        _tabController.animateTo(0);
-                      },
-                      icon: const Icon(
-                        Icons.refresh_rounded,
-                        size: 16,
-                        color: Color(0xFFEF4444),
-                      ),
-                      label: Text(
-                        isAm ? 'እንደገና ደረሰኝ ላክ' : 'Re-upload Receipt',
-                        style: const TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w800,
-                          color: Color(0xFFEF4444),
-                        ),
-                      ),
-                      style: OutlinedButton.styleFrom(
-                        side: const BorderSide(
-                          color: Color(0xFFEF4444),
-                          width: 1.3,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                      ),
-                    ),
-                  ),
-                ] else ...[
-                  const SizedBox(height: 8),
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF59E0B).withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: const Color(0xFFF59E0B).withValues(alpha: 0.3),
-                      ),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Icon(
-                              Icons.schedule_rounded,
-                              color: Color(0xFFD97706),
-                              size: 15,
-                            ),
-                            const SizedBox(width: 6),
-                            Expanded(
-                              child: Text(
-                                isOverdue12h
-                                    ? (isAm
-                                        ? 'ደረሰኝዎ ከ12 ሰዓት በላይ ሆኖታል። እባክዎ የተመዘገቡበትን ስልክ ቁጥርና ደረሰኝ ይዘው አሁኑኑ በቴሌግራም $supportTelegramUsername ያውሩን።'
-                                        : 'Over 12 hours elapsed. Please contact $supportTelegramUsername with your phone number & receipt.')
-                                    : (isAm
-                                        ? _amharicReviewExplanation
-                                        : _englishReviewExplanation),
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  color: Color(0xFFB45309),
-                                  height: 1.45,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        InkWell(
-                          onTap: _openTelegramSupport,
-                          child: Text(
-                            isAm
-                                ? 'በቴሌግራም ያውሩን: $supportTelegramUsername'
-                                : 'Chat on Telegram: $supportTelegramUsername',
-                            style: const TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w800,
-                              color: Color(0xFF0284C7),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          );
-        },
-      ),
-    );
-  }
-
   void _showImageSourcePicker() {
     final isAm = widget.languageCode == 'am';
     showModalBottomSheet(

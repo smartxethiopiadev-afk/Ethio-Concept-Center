@@ -9,6 +9,7 @@ import '../../services/offline_manager.dart';
 import '../../widgets/entrance_exam_widgets.dart';
 import '../../widgets/math_text.dart';
 import 'entrance_exam_leaderboard_screen.dart';
+import '../../widgets/no_internet_view.dart';
 
 class EntranceExamScreen extends StatefulWidget {
   final EntranceStream stream;
@@ -35,6 +36,7 @@ class EntranceExamScreen extends StatefulWidget {
 }
 
 class _EntranceExamScreenState extends State<EntranceExamScreen> {
+  bool _offline = false;
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
   bool _isLoading = true;
@@ -169,9 +171,11 @@ class _EntranceExamScreenState extends State<EntranceExamScreen> {
       preferOffline: widget.preferOffline,
     );
 
+    final online = await OfflineManager.isNetworkAvailable();
     if (!mounted) return;
 
     setState(() {
+      _offline = !online;
       _hasFullAccess = access;
       _fromOfflineCache = loaded.fromOfflineCache;
       _isLoading = false;
@@ -809,6 +813,16 @@ class _EntranceExamScreenState extends State<EntranceExamScreen> {
   }
 
   Widget _buildEmptyDatabaseView(Color textColor, Color subColor) {
+    if (_offline) {
+      return NoInternetView(
+        isDarkMode: widget.isDarkMode,
+        languageCode: widget.languageCode,
+        onRetry: () {
+          setState(() => _isLoading = true);
+          _initializeExam();
+        },
+      );
+    }
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(28),

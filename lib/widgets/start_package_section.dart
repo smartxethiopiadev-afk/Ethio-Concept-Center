@@ -3,8 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../services/subscription_service.dart';
 
 /// Start Your Package button, live countdown and expiry date.
-/// Used by the Payment & Packages page and, with [readyOnly], by the
-/// receipt upload box.
+/// Used by the Payments page; [readyOnly] shows only packages ready to start.
 class StartPackageSection extends StatefulWidget {
   final bool isDarkMode;
   final String languageCode;
@@ -331,12 +330,9 @@ class _StartPackageSectionState extends State<StartPackageSection> {
 
     if (widget.readyOnly) {
       if (pending.isEmpty) return const SizedBox.shrink();
-      return ConstrainedBox(
-        constraints: const BoxConstraints(maxHeight: 220),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-          child: Column(children: [for (final id in pending) _readyCard(id)]),
-        ),
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [for (final id in pending) _readyCard(id)],
       );
     }
 

@@ -9,6 +9,8 @@ const String _kAppVersion = 'v1.0.17 (17)';
 const String _kSupportTelegramUrl = 'https://t.me/Ethioconcept_centerteam';
 
 /// Dedicated full-screen Developer Profile & Direct Contact page.
+import '../widgets/ecc_ui.dart';
+
 class DeveloperProfilePage extends StatefulWidget {
   final bool isDarkMode;
   final String languageCode;
@@ -68,7 +70,7 @@ class _DeveloperProfilePageState extends State<DeveloperProfilePage> {
           ),
         );
     return Scaffold(
-      backgroundColor: widget.isDarkMode ? const Color(0xFF0B1120) : const Color(0xFFF4F7FB),
+      backgroundColor: Ecc.paper(widget.isDarkMode),
       appBar: AppBar(backgroundColor: Colors.transparent, elevation: 0, leading: BackButton(color: text)),
       body: SafeArea(top: false, child: ListView(
         padding: const EdgeInsets.all(20),
@@ -77,7 +79,7 @@ class _DeveloperProfilePageState extends State<DeveloperProfilePage> {
             padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
-                colors: [Color(0xFF1D4ED8), Color(0xFF0EA5E9)],
+                colors: [Ecc.ink, Ecc.inkEnd],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
@@ -85,7 +87,7 @@ class _DeveloperProfilePageState extends State<DeveloperProfilePage> {
             ),
             child: Column(
               children: [
-                const CircleAvatar(radius: 46, backgroundColor: Colors.white, child: Text('HY', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: Color(0xFF1D4ED8)))),
+                const CircleAvatar(radius: 46, backgroundColor: Colors.white, child: Text('HY', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: Color(0xFF2563EB)))),
                 const SizedBox(height: 14),
                 const Text(_developerName, textAlign: TextAlign.center, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Colors.white)),
                 const SizedBox(height: 4),
@@ -123,7 +125,7 @@ class AboutAppPage extends StatelessWidget {
     final bool isAm = languageCode == 'am';
     final bool isLight = !isDarkMode;
     final Color bgColor =
-        isLight ? const Color(0xFFF4F7FB) : const Color(0xFF0B1120);
+        Ecc.paper(!isLight);
     final Color cardBg = isLight ? Colors.white : const Color(0xFF1E293B);
     final Color textColor = isLight ? const Color(0xFF0F172A) : Colors.white;
     final Color subColor =
@@ -242,7 +244,7 @@ class AboutAppPage extends StatelessWidget {
                         fit: BoxFit.contain,
                         errorBuilder: (_, __, ___) => const Icon(
                             Icons.school_rounded,
-                            color: Color(0xFF1D4ED8),
+                            color: Color(0xFF2563EB),
                             size: 40),
                       ),
                     ),

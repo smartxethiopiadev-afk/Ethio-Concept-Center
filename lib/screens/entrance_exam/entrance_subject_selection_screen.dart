@@ -151,7 +151,13 @@ class _EntranceSubjectSelectionScreenState
       );
       if (!mounted) return;
       await _loadStatuses();
+      final online = count > 0 || await OfflineManager.isNetworkAvailable();
       if (!mounted) return;
+      if (!online) {
+        _snack(_t('No internet connection.', 'የኢንተርኔት ግንኙነት የለም።'),
+            const Color(0xFFEF4444));
+        return;
+      }
       _snack(
         count > 0
             ? _t('$count questions saved for offline use.',

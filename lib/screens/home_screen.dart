@@ -962,7 +962,9 @@ class _HomeScreenState extends State<HomeScreen>
 
     Widget tile(IconData icon, String label, VoidCallback onTap) => Material(
           color: Ecc.card(dark),
-          borderRadius: BorderRadius.circular(18),
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+              side: BorderSide(color: Ecc.line(dark))),
           child: InkWell(
             onTap: onTap,
             borderRadius: BorderRadius.circular(18),
@@ -1006,7 +1008,7 @@ class _HomeScreenState extends State<HomeScreen>
         AnnotatedRegion<SystemUiOverlayStyle>(
           value: SystemUiOverlayStyle.light,
           child: Container(
-            color: Ecc.ink,
+            decoration: const BoxDecoration(gradient: Ecc.header),
             padding: EdgeInsets.fromLTRB(
                 18, MediaQuery.of(context).padding.top + 16, 18, 16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -1084,7 +1086,9 @@ class _HomeScreenState extends State<HomeScreen>
             const SizedBox(height: 14),
             Material(
               color: Ecc.card(dark),
-              borderRadius: BorderRadius.circular(18),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(18),
+                  side: BorderSide(color: Ecc.line(dark))),
               clipBehavior: Clip.antiAlias,
               child: Column(children: [
                 link(
@@ -1933,14 +1937,14 @@ class _HomeScreenState extends State<HomeScreen>
                         height: 58,
                         decoration: BoxDecoration(
                           gradient: const LinearGradient(
-                            colors: [Color(0xFF0084FF), Color(0xFF0056B3)],
+                            colors: [Ecc.ink, Ecc.inkEnd],
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                           ),
                           shape: BoxShape.circle,
                           boxShadow: [
                             BoxShadow(
-                              color: const Color(0xFF0084FF)
+                              color: Ecc.ink
                                   .withValues(alpha: 0.3),
                               blurRadius: 10,
                               offset: const Offset(0, 4),
@@ -2055,7 +2059,7 @@ class _HomeScreenState extends State<HomeScreen>
                                     ),
                                   ),
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: const Color(0xFF10B981),
+                                    backgroundColor: Ecc.blue,
                                     foregroundColor: Colors.white,
                                     elevation: 0,
                                     shape: RoundedRectangleBorder(
@@ -2087,18 +2091,18 @@ class _HomeScreenState extends State<HomeScreen>
                                     }
                                   },
                                   icon: const Icon(Icons.login_rounded,
-                                      size: 18, color: Color(0xFF0284C7)),
+                                      size: 18, color: Color(0xFF2563EB)),
                                   label: Text(
                                     isAmharic ? 'ይግቡ (Login)' : 'Login',
                                     style: const TextStyle(
-                                      color: Color(0xFF0284C7),
+                                      color: Color(0xFF2563EB),
                                       fontWeight: FontWeight.w800,
                                       fontSize: 13.5,
                                     ),
                                   ),
                                   style: OutlinedButton.styleFrom(
                                     side: const BorderSide(
-                                        color: Color(0xFF0284C7), width: 1.3),
+                                        color: Color(0xFF2563EB), width: 1.3),
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(14),
                                     ),

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import '../screens/payment_receipt_control_screen.dart';
 import '../services/subscription_service.dart';
 import 'account_upgrade_dialog.dart';
+import 'ecc_ui.dart';
 
 /// Single Account-tab tile that opens the Payment & Packages page.
 class AccountPackageEntryCard extends StatefulWidget {
@@ -72,10 +73,11 @@ class _AccountPackageEntryCardState extends State<AccountPackageEntryCard> {
     final accent = ready ? const Color(0xFF10B981) : const Color(0xFF2563EB);
 
     return Material(
-      color: widget.isDarkMode ? const Color(0xFF1E293B) : Colors.white,
+      color: Ecc.card(widget.isDarkMode),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
-        side: BorderSide(color: accent.withValues(alpha: 0.6), width: 1.4),
+        side: BorderSide(
+            color: ready ? accent : Ecc.line(widget.isDarkMode), width: 1.2),
       ),
       clipBehavior: Clip.antiAlias,
       child: ListTile(
@@ -91,7 +93,10 @@ class _AccountPackageEntryCardState extends State<AccountPackageEntryCard> {
         ),
         title: Text(
           isAm ? 'ክፍያ እና ፓኬጅ' : 'Payment & Packages',
-          style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15),
+          style: TextStyle(
+              fontWeight: FontWeight.w900,
+              fontSize: 15,
+              color: Ecc.text(widget.isDarkMode)),
         ),
         subtitle: Text(
           ready
@@ -101,7 +106,7 @@ class _AccountPackageEntryCardState extends State<AccountPackageEntryCard> {
               : (isAm
                   ? 'ደረሰኝ ይላኩ፣ ፓኬጅ ያስጀምሩ'
                   : 'Upload receipt, start your package'),
-          style: const TextStyle(fontSize: 12),
+          style: TextStyle(fontSize: 12, color: Ecc.muted(widget.isDarkMode)),
         ),
         trailing: Icon(Icons.chevron_right_rounded, color: accent),
       ),

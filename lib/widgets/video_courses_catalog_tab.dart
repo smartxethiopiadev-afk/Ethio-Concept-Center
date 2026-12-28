@@ -13,6 +13,7 @@ import '../services/download_service.dart';
 import '../services/video_compression_service.dart';
 import '../services/video_engagement_service.dart';
 import 'video_download_sheet.dart';
+import 'no_internet_view.dart';
 
 class VideoCoursesCatalogTab extends StatefulWidget {
   final bool isLight;
@@ -161,6 +162,8 @@ class _VideoCoursesCatalogTabState extends State<VideoCoursesCatalogTab> {
     }
   }
 
+  bool _offline = false;
+
   Future<void> _fetchDatabaseData() async {
     try {
       final cachedTutorials =
@@ -188,6 +191,15 @@ class _VideoCoursesCatalogTabState extends State<VideoCoursesCatalogTab> {
         });
       }
     } catch (_) {}
+
+    // Offline: keep what is cached and never overwrite it with empty lists.
+    final online = await OfflineManager.isNetworkAvailable();
+    if (!mounted) return;
+    setState(() {
+      _offline = !online;
+      if (!online) _isLoading = false;
+    });
+    if (!online) return;
 
     try {
       final results = await Future.wait([
@@ -300,7 +312,13 @@ class _VideoCoursesCatalogTabState extends State<VideoCoursesCatalogTab> {
             child: RefreshIndicator(
               onRefresh: _fetchDatabaseData,
               color: const Color(0xFF0284C7),
-              child: completelyEmpty
+              child: completelyEmpty && _offline
+                  ? NoInternetView(
+                      isDarkMode: !widget.isLight,
+                      languageCode: widget.languageCode,
+                      onRetry: _fetchDatabaseData,
+                    )
+                  : completelyEmpty
                   ? ListView(
                       physics: const AlwaysScrollableScrollPhysics(),
                       children: [

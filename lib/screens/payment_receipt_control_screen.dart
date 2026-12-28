@@ -165,6 +165,7 @@ class _PaymentReceiptControlScreenState
       languageCode: widget.languageCode,
       defaultGrade: grade ?? widget.defaultGrade,
       defaultPackage: defaultPackage,
+      openStatusAfterSubmit: false,
     );
     if (mounted) await _openPage();
   }
@@ -357,7 +358,9 @@ class _PaymentReceiptControlScreenState
       margin: const EdgeInsets.only(bottom: 14),
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-          color: Ecc.card(dark), borderRadius: BorderRadius.circular(18)),
+          color: Ecc.card(dark),
+          border: Border.all(color: Ecc.line(dark)),
+          borderRadius: BorderRadius.circular(18)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Container(
           color: color.withValues(alpha: 0.13),
@@ -451,6 +454,8 @@ class _PaymentReceiptControlScreenState
         backgroundColor: Ecc.ink,
         foregroundColor: Colors.white,
         elevation: 0,
+        flexibleSpace: const DecoratedBox(
+            decoration: BoxDecoration(gradient: Ecc.header)),
         title: Text(isAm ? 'ክፍያ' : 'Payments',
             style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800)),
         actions: [
@@ -482,8 +487,8 @@ class _PaymentReceiptControlScreenState
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
           child: FilledButton.icon(
             style: FilledButton.styleFrom(
-                backgroundColor: Ecc.gold,
-                foregroundColor: Ecc.ink,
+                backgroundColor: Ecc.blue,
+                foregroundColor: Colors.white,
                 minimumSize: const Size.fromHeight(56)),
             onPressed: () => _openReceiptUpload(),
             icon: const Icon(Icons.add_a_photo_rounded),

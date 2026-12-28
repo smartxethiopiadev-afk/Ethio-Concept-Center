@@ -12,6 +12,7 @@ import 'video_lesson_screen.dart';
 import '../widgets/video_download_sheet.dart';
 import '../services/video_compression_service.dart';
 import '../services/screen_security_service.dart';
+import '../widgets/no_internet_view.dart';
 
 class UnitVideoPlaylistScreen extends StatefulWidget {
   final int grade;
@@ -181,6 +182,8 @@ class _UnitVideoPlaylistScreenState extends State<UnitVideoPlaylistScreen> {
     _checkAccess();
   }
 
+  bool _noInternet = false;
+
   Future<void> _loadUnitVideos({bool forceRefresh = false}) async {
     // Show what is already loaded, then still ask the database for new videos.
     bool shown = false;
@@ -216,6 +219,22 @@ class _UnitVideoPlaylistScreenState extends State<UnitVideoPlaylistScreen> {
           }
         }
       } catch (_) {}
+    }
+
+    final online = await OfflineManager.isNetworkAvailable();
+    if (!online && _allSubjectVideos.isEmpty) {
+      final saved = await OfflineManager.getOfflineVideos();
+      _allSubjectVideos = saved
+          .where((v) =>
+              v.grade == widget.grade &&
+              v.subject.toLowerCase() == widget.subject.toLowerCase())
+          .toList();
+    }
+    if (!mounted) return;
+    _noInternet = !online && _allSubjectVideos.isEmpty;
+    if (_noInternet) {
+      setState(() => _isLoading = false);
+      return;
     }
 
     try {
@@ -493,7 +512,13 @@ class _UnitVideoPlaylistScreenState extends State<UnitVideoPlaylistScreen> {
                 backgroundColor: Colors.transparent,
               ),
             Expanded(
-              child: ListView(
+              child: _noInternet
+                  ? NoInternetView(
+                      isDarkMode: !isLight,
+                      languageCode: widget.languageCode,
+                      onRetry: () => _loadUnitVideos(forceRefresh: true),
+                    )
+                  : ListView(
                 physics: const BouncingScrollPhysics(),
                 padding:
                     const EdgeInsets.symmetric(horizontal: 16, vertical: 14),

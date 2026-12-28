@@ -30,6 +30,7 @@ import '../widgets/youtube_embed_player.dart';
 import 'feedback_report_screen.dart';
 import '../widgets/video_download_sheet.dart';
 import '../services/video_compression_service.dart';
+import '../widgets/no_internet_view.dart';
 
 class VideoLessonScreen extends StatefulWidget {
   final int grade;
@@ -327,7 +328,12 @@ class _VideoLessonScreenState extends State<VideoLessonScreen> {
     }
   }
 
+  bool _offline = false;
+
   Future<void> _loadVideos() async {
+    final online = await OfflineManager.isNetworkAvailable();
+    if (!mounted) return;
+    _offline = !online;
     if (_videos.isEmpty && mounted) {
       setState(() => _isLoading = true);
     }
@@ -986,7 +992,13 @@ class _VideoLessonScreenState extends State<VideoLessonScreen> {
           child: Divider(height: 1, color: borderColor),
         ),
       ),
-      body: _isLoading && _videos.isEmpty
+      body: _offline && !_isLoading && _videos.isEmpty
+          ? NoInternetView(
+              isDarkMode: widget.isDarkMode,
+              languageCode: widget.languageCode,
+              onRetry: _loadVideos,
+            )
+          : _isLoading && _videos.isEmpty
           ? Center(
               child: Column(
                 mainAxisSize: MainAxisSize.min,

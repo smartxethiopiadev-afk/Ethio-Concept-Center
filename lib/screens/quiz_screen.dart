@@ -16,6 +16,7 @@ import '../widgets/quiz_dialogs.dart';
 import '../widgets/question_flag_report.dart';
 import '../widgets/math_text.dart';
 import '../services/analytics_service.dart';
+import '../widgets/no_internet_view.dart';
 
 class QuizScreen extends StatefulWidget {
   final int grade;
@@ -44,6 +45,7 @@ class QuizScreen extends StatefulWidget {
 class _QuizScreenState extends State<QuizScreen> {
   bool _isLoading = true;
   String? _errorMessage;
+  bool _noInternet = false;
   List<QuestionModel> _questions = [];
   late String _selectedTypeFilter;
   int _attemptCount = 0;
@@ -134,6 +136,7 @@ String _getUnitId() {
     setState(() {
       _isLoading = true;
       _errorMessage = null;
+      _noInternet = false;
       _selectedAnswers.clear();
       _blankInputAnswers.clear();
       _matchingAnswers.clear();
@@ -237,6 +240,9 @@ String _getUnitId() {
       }
 
       if (typeFiltered.isEmpty) {
+        final online = await OfflineManager.isNetworkAvailable();
+        if (!mounted) return;
+        _noInternet = !online;
         final isAm = AppStateProvider.of(context).languageCode == 'am';
         setState(() {
           _questions = [];
@@ -1348,6 +1354,14 @@ String _getUnitId() {
             ),
           ],
         ),
+      );
+    }
+
+    if (_noInternet && _questions.isEmpty) {
+      return NoInternetView(
+        isDarkMode: Theme.of(context).brightness == Brightness.dark,
+        languageCode: AppStateProvider.of(context).languageCode,
+        onRetry: _loadQuestions,
       );
     }
 
