@@ -1,14 +1,12 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
+
 import '../../services/content/content_support_service.dart';
 import '../../widgets/common/ecc_ui.dart';
 
-const String _kAppVersion = 'v1.0.17 (17)';
-const String _kSupportTelegramUrl = 'https://t.me/Ethioconcept_centerteam';
-
-/// Dedicated full-screen Developer Profile & Direct Contact page.
+/// Dedicated full-screen Developer Profile & Direct Contact page. 
 
 class DeveloperProfilePage extends StatefulWidget {
   final bool isDarkMode;
