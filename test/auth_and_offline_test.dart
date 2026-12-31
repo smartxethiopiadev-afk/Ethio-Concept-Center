@@ -2,10 +2,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ethio_concept_center/models/entrance_exam_models.dart';
 import 'package:ethio_concept_center/models/question_model.dart';
-import 'package:ethio_concept_center/services/credential_auth_service.dart';
-import 'package:ethio_concept_center/services/device_session_service.dart';
-import 'package:ethio_concept_center/services/entrance_exam_db.dart';
-import 'package:ethio_concept_center/services/offline_manager.dart';
+import 'package:ethio_concept_center/services/auth/credential_auth_service.dart';
+import 'package:ethio_concept_center/services/auth/device_session_service.dart';
+import 'package:ethio_concept_center/services/exam/entrance_exam_db.dart';
+import 'package:ethio_concept_center/services/offline/offline_manager.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:ethio_concept_center/services/subscription_service.dart';
+import 'package:ethio_concept_center/services/payment/subscription_service.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

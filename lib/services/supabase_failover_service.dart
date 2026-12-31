@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'content_support_service.dart';
+import 'content/content_support_service.dart';
 
 class SupabaseEndpoint {
   final String name;

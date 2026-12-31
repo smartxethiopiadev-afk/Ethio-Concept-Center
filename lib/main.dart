@@ -5,13 +5,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'screens/splash_screen.dart';
-import 'widgets/video_download_status.dart';
-import 'services/offline_manager.dart';
-import 'services/analytics_service.dart';
-import 'services/session_guard.dart';
-import 'services/entrance_exam_service.dart';
-import 'services/feedback_service.dart';
+import 'screens/auth/splash_screen.dart';
+import 'widgets/video/video_download_widgets.dart';
+import 'services/offline/offline_manager.dart';
+import 'services/tracking/analytics_service.dart';
+import 'services/auth/session_guard.dart';
+import 'services/exam/entrance_exam_service.dart';
+import 'services/tracking/feedback_service.dart';
 import 'services/supabase_failover_service.dart';
 
 void main() {

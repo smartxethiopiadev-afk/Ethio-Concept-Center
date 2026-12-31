@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ethio_concept_center/models/entrance_exam_models.dart';
-import 'package:ethio_concept_center/services/entrance_exam_service.dart';
-import 'package:ethio_concept_center/services/student_progress_service.dart';
+import 'package:ethio_concept_center/services/exam/entrance_exam_service.dart';
+import 'package:ethio_concept_center/services/tracking/student_progress_service.dart';
 
 void main() {
   group('Grade 12 Entrance Exam Models & Rules', () {

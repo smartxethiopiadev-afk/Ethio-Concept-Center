@@ -10,3 +10,9 @@
 New files: lib/widgets/video_download_sheet.dart, lib/widgets/question_flag_report.dart,
 lib/services/video_compression_service.dart, lib/services/video_engagement_service.dart
 After unzipping run: flutter pub get
+
+## New
+- database/full_database.sql: one file for the whole database (run in Supabase SQL Editor)
+- Video download and video watched tracking; downloader name fixed
+- New About page: lib/screens/about/about_app_page.dart
+- lib/ screens, services and widgets grouped by feature; 4 small widget files merged into 2
