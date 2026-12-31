@@ -3,20 +3,21 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 import 'dart:ui' as ui;
-import 'package:flutter/foundation.dart' show debugPrint;
-import 'package:material_ui/material_ui.dart';
+
 import 'package:google_fonts/google_fonts.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../main.dart';
 import '../../models/question_model.dart';
+import '../../services/auth/screen_security_service.dart';
 import '../../services/content/quiz_service.dart';
 import '../../services/offline/offline_manager.dart';
-import '../../services/auth/screen_security_service.dart';
-import '../../main.dart';
-import '../../widgets/quiz/quiz_dialogs.dart';
-import '../../widgets/quiz/question_flag_report.dart';
-import '../../widgets/quiz/math_text.dart';
 import '../../services/tracking/analytics_service.dart';
 import '../../widgets/common/no_internet_view.dart';
+import '../../widgets/quiz/math_text.dart';
+import '../../widgets/quiz/question_flag_report.dart';
+import '../../widgets/quiz/quiz_dialogs.dart';
 
 class QuizScreen extends StatefulWidget {
   final int grade;
